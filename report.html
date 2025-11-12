@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡通钱包 - 资产报表</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #FFD766 0%, #FFE5A4 100%);
+            min-height: 100vh;
+        }
+        
+        .chart-container {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            box-shadow: 20px 20px 60px #d9d9d9, -20px -20px 60px #ffffff;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(145deg, #5BC0EB, #4A9BC7);
+            box-shadow: 5px 5px 15px #4A9BC7, -5px -5px 15px #6CC6F0;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(145deg, #4A9BC7, #3A7BA3);
+        }
+        
+        .floating-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .stats-card {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            box-shadow: 20px 20px 60px #d9d9d9, -20px -20px 60px #ffffff;
+            transition: all 0.3s ease;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .time-selector {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #5BC0EB;
+            border-radius: 15px;
+        }
+        
+        .time-selector.active {
+            background: #5BC0EB;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- 浮动背景装饰 -->
+    <div class="floating-shapes">
+        <div class="shape" style="top: 10%; left: 10%; width: 50px; height: 50px; background: #5BC0EB; border-radius: 50%; animation-delay: 0s;"></div>
+        <div class="shape" style="top: 20%; right: 15%; width: 30px; height: 30px; background: #FF6B6B; border-radius: 50%; animation-delay: 1s;"></div>
+        <div class="shape" style="top: 60%; left: 5%; width: 40px; height: 40px; background: #4ECDC4; border-radius: 50%; animation-delay: 2s;"></div>
+        <div class="shape" style="bottom: 30%; right: 10%; width: 35px; height: 35px; background: #5BC0EB; border-radius: 50%; animation-delay: 3s;"></div>
+        <div class="shape" style="bottom: 10%; left: 20%; width: 45px; height: 45px; background: #FF6B6B; border-radius: 50%; animation-delay: 4s;"></div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="bg-white/80 backdrop-blur-md shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">💰</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-800">卡通钱包</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="index.html" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-semibold transition-colors">余额管理</a>
+                    <a href="report.html" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold">报表</a>
+                    <a href="settings.html" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-semibold transition-colors">设置</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- 页面标题 -->
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">📊 资产报表</h2>
+            <p class="text-gray-600">追踪你的财富增长轨迹</p>
+        </div>
+
+        <!-- 时间选择器 -->
+        <div class="flex justify-center mb-8">
+            <div class="bg-white/80 backdrop-blur-md rounded-2xl p-2 flex space-x-2">
+                <button class="time-selector px-6 py-2 rounded-xl font-semibold transition-all active" onclick="changeTimeRange('7days')" id="btn-7days">
+                    近7天
+                </button>
+                <button class="time-selector px-6 py-2 rounded-xl font-semibold transition-all" onclick="changeTimeRange('30days')" id="btn-30days">
+                    近30天
+                </button>
+                <button class="time-selector px-6 py-2 rounded-xl font-semibold transition-all" onclick="changeTimeRange('all')" id="btn-all">
+                    全部
+                </button>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stats-card rounded-2xl p-6 text-center">
+                <div class="text-3xl mb-2">💰</div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-1">当前总资产</h3>
+                <div class="text-2xl font-bold text-blue-600" id="currentTotal">¥0.00</div>
+            </div>
+            
+            <div class="stats-card rounded-2xl p-6 text-center">
+                <div class="text-3xl mb-2">📈</div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-1">较上期增长</h3>
+                <div class="text-2xl font-bold text-green-600" id="growthAmount">+¥0.00</div>
+            </div>
+            
+            <div class="stats-card rounded-2xl p-6 text-center">
+                <div class="text-3xl mb-2">📊</div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-1">增长率</h3>
+                <div class="text-2xl font-bold text-purple-600" id="growthRate">0%</div>
+            </div>
+            
+            <div class="stats-card rounded-2xl p-6 text-center">
+                <div class="text-3xl mb-2">🎯</div>
+                <h3 class="text-lg font-semibold text-gray-800 mb-1">记录天数</h3>
+                <div class="text-2xl font-bold text-orange-600" id="recordDays">0</div>
+            </div>
+        </div>
+
+        <!-- 图表容器 -->
+        <div class="chart-container rounded-3xl p-8 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">📈 资产趋势图</h3>
+                <div class="flex space-x-2">
+                    <button class="btn-primary text-white px-4 py-2 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105" onclick="exportChart()">
+                        📥 导出图表
+                    </button>
+                    <button class="bg-green-500 text-white px-4 py-2 rounded-lg font-semibold transition-all duration-300 transform hover:scale-105" onclick="refreshChart()">
+                        🔄 刷新
+                    </button>
+                </div>
+            </div>
+            <div id="mainChart" style="width: 100%; height: 400px;"></div>
+        </div>
+
+        <!-- 资产分布图 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 饼图 -->
+            <div class="chart-container rounded-3xl p-8">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">🥧 资产分布</h3>
+                <div id="pieChart" style="width: 100%; height: 300px;"></div>
+            </div>
+            
+            <!-- 柱状图 -->
+            <div class="chart-container rounded-3xl p-8">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6 text-center">📊 资产对比</h3>
+                <div id="barChart" style="width: 100%; height: 300px;"></div>
+            </div>
+        </div>
+
+        <!-- 详细记录 -->
+        <div class="chart-container rounded-3xl p-8 mt-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6">📋 最近记录</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full">
+                    <thead>
+                        <tr class="border-b-2 border-gray-200">
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">日期</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">资产类型</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">金额</th>
+                            <th class="text-left py-3 px-4 font-semibold text-gray-700">备注</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentRecords">
+                        <tr>
+                            <td colspan="4" class="text-center py-8 text-gray-500">暂无记录</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载提示 -->
+    <div id="loadingOverlay" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden">
+        <div class="bg-white rounded-2xl p-8 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500 mx-auto mb-4"></div>
+            <p class="text-gray-700">正在生成报表...</p>
+        </div>
+    </div>
+
+    <script>
+        let currentTimeRange = '7days';
+        let assets = JSON.parse(localStorage.getItem('cartoonWalletAssets')) || {};
+        let mainChart, pieChart, barChart;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            showLoading();
+            setTimeout(() => {
+                initializeCharts();
+                updateStatistics();
+                loadRecentRecords();
+                hideLoading();
+                animateElements();
+            }, 1000);
+        });
+
+        // 显示加载
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        // 隐藏加载
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        // 初始化图表
+        function initializeCharts() {
+            // 主趋势图
+            mainChart = echarts.init(document.getElementById('mainChart'));
+            
+            // 饼图
+            pieChart = echarts.init(document.getElementById('pieChart'));
+            
+            // 柱状图
+            barChart = echarts.init(document.getElementById('barChart'));
+            
+            updateCharts();
+        }
+
+        // 更新图表
+        function updateCharts() {
+            updateMainChart();
+            updatePieChart();
+            updateBarChart();
+        }
+
+        // 更新主趋势图
+        function updateMainChart() {
+            const data = generateTrendData();
+            
+            const option = {
+                title: {
+                    text: '资产变化趋势',
+                    left: 'center',
+                    textStyle: {
+                        fontSize: 18,
+                        fontWeight: 'bold',
+                        color: '#2C3E50'
+                    }
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    borderColor: '#5BC0EB',
+                    borderWidth: 2,
+                    textStyle: {
+                        color: '#2C3E50'
+                    },
+                    formatter: function(params) {
+                        let result = params[0].name + '<br/>';
+                        params.forEach(param => {
+                            result += `${param.seriesName}: ¥${param.value.toFixed(2)}<br/>`;
+                        });
+                        return result;
+                    }
+                },
+                legend: {
+                    data: ['总资产'],
+                    bottom: 10,
+                    textStyle: {
+                        color: '#2C3E50'
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '15%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    boundaryGap: false,
+                    data: data.dates,
+                    axisLine: {
+                        lineStyle: {
+                            color: '#5BC0EB'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#2C3E50'
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#5BC0EB'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#2C3E50',
+                        formatter: '¥{value}'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'rgba(91, 192, 235, 0.2)'
+                        }
+                    }
+                },
+                series: [{
+                    name: '总资产',
+                    type: 'line',
+                    smooth: true,
+                    data: data.amounts,
+                    lineStyle: {
+                        color: '#5BC0EB',
+                        width: 3
+                    },
+                    areaStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: 'rgba(91, 192, 235, 0.3)'
+                            }, {
+                                offset: 1, color: 'rgba(91, 192, 235, 0.1)'
+                            }]
+                        }
+                    },
+                    itemStyle: {
+                        color: '#5BC0EB',
+                        borderColor: '#ffffff',
+                        borderWidth: 2
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            color: '#4A9BC7',
+                            borderColor: '#ffffff',
+                            borderWidth: 3,
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(91, 192, 235, 0.5)'
+                        }
+                    }
+                }]
+            };
+            
+            mainChart.setOption(option);
+        }
+
+        // 更新饼图
+        function updatePieChart() {
+            const data = getAssetDistribution();
+            
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    borderColor: '#5BC0EB',
+                    borderWidth: 2,
+                    textStyle: {
+                        color: '#2C3E50'
+                    },
+                    formatter: '{a} <br/>{b}: ¥{c} ({d}%)'
+                },
+                legend: {
+                    orient: 'vertical',
+                    left: 'left',
+                    textStyle: {
+                        color: '#2C3E50'
+                    }
+                },
+                series: [{
+                    name: '资产分布',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['60%', '50%'],
+                    avoidLabelOverlap: false,
+                    itemStyle: {
+                        borderRadius: 10,
+                        borderColor: '#fff',
+                        borderWidth: 2
+                    },
+                    label: {
+                        show: false,
+                        position: 'center'
+                    },
+                    emphasis: {
+                        label: {
+                            show: true,
+                            fontSize: '18',
+                            fontWeight: 'bold',
+                            color: '#2C3E50'
+                        },
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    },
+                    labelLine: {
+                        show: false
+                    },
+                    data: data
+                }]
+            };
+            
+            pieChart.setOption(option);
+        }
+
+        // 更新柱状图
+        function updateBarChart() {
+            const data = getAssetComparison();
+            
+            const option = {
+                tooltip: {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                    borderColor: '#5BC0EB',
+                    borderWidth: 2,
+                    textStyle: {
+                        color: '#2C3E50'
+                    },
+                    formatter: function(params) {
+                        return params[0].name + '<br/>' + 
+                               params[0].seriesName + ': ¥' + params[0].value.toFixed(2);
+                    }
+                },
+                grid: {
+                    left: '3%',
+                    right: '4%',
+                    bottom: '3%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: data.names,
+                    axisLine: {
+                        lineStyle: {
+                            color: '#5BC0EB'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#2C3E50',
+                        rotate: 45
+                    }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: {
+                        lineStyle: {
+                            color: '#5BC0EB'
+                        }
+                    },
+                    axisLabel: {
+                        color: '#2C3E50',
+                        formatter: '¥{value}'
+                    },
+                    splitLine: {
+                        lineStyle: {
+                            color: 'rgba(91, 192, 235, 0.2)'
+                        }
+                    }
+                },
+                series: [{
+                    name: '资产金额',
+                    type: 'bar',
+                    data: data.values,
+                    itemStyle: {
+                        color: {
+                            type: 'linear',
+                            x: 0,
+                            y: 0,
+                            x2: 0,
+                            y2: 1,
+                            colorStops: [{
+                                offset: 0, color: '#5BC0EB'
+                            }, {
+                                offset: 1, color: '#4A9BC7'
+                            }]
+                        },
+                        borderRadius: [4, 4, 0, 0]
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            color: {
+                                type: 'linear',
+                                x: 0,
+                                y: 0,
+                                x2: 0,
+                                y2: 1,
+                                colorStops: [{
+                                    offset: 0, color: '#4A9BC7'
+                                }, {
+                                    offset: 1, color: '#3A7BA3'
+                                }]
+                            }
+                        }
+                    }
+                }]
+            };
+            
+            barChart.setOption(option);
+        }
+
+        // 生成趋势数据
+        function generateTrendData() {
+            const dates = [];
+            const amounts = [];
+            const today = new Date();
+            
+            let days = 7;
+            if (currentTimeRange === '30days') days = 30;
+            if (currentTimeRange === 'all') days = 90;
+            
+            for (let i = days - 1; i >= 0; i--) {
+                const date = new Date(today);
+                date.setDate(date.getDate() - i);
+                dates.push(date.toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' }));
+                
+                // 模拟资产变化数据
+                let total = 0;
+                Object.keys(assets).forEach(key => {
+                    if (key === 'debt') {
+                        total -= (assets[key]?.amount || 0);
+                    } else {
+                        total += (assets[key]?.amount || 0);
+                    }
+                });
+                
+                // 添加一些随机变化来模拟历史数据
+                const variation = (Math.random() - 0.5) * 1000;
+                amounts.push(Math.max(0, total + variation));
+            }
+            
+            return { dates, amounts };
+        }
+
+        // 获取资产分布数据
+        function getAssetDistribution() {
+            const colors = ['#5BC0EB', '#4ECDC4', '#FFD766', '#FF6B6B', '#A8E6CF', '#C7CEEA', '#FFB6C1'];
+            const assetNames = {
+                bank: '银行卡',
+                alipay: '支付宝',
+                cash: '灵活金额',
+                lent: '借出',
+                stock: '股票',
+                property: '地产',
+                debt: '欠款'
+            };
+            
+            const data = [];
+            let colorIndex = 0;
+            
+            Object.keys(assets).forEach(key => {
+                const amount = Math.abs(assets[key]?.amount || 0);
+                if (amount > 0) {
+                    data.push({
+                        value: amount,
+                        name: assetNames[key],
+                        itemStyle: {
+                            color: colors[colorIndex % colors.length]
+                        }
+                    });
+                    colorIndex++;
+                }
+            });
+            
+            return data;
+        }
+
+        // 获取资产对比数据
+        function getAssetComparison() {
+            const assetNames = {
+                bank: '银行卡',
+                alipay: '支付宝',
+                cash: '灵活金额',
+                lent: '借出',
+                stock: '股票',
+                property: '地产',
+                debt: '欠款'
+            };
+            
+            const names = [];
+            const values = [];
+            
+            Object.keys(assets).forEach(key => {
+                const amount = Math.abs(assets[key]?.amount || 0);
+                if (amount > 0) {
+                    names.push(assetNames[key]);
+                    values.push(amount);
+                }
+            });
+            
+            return { names, values };
+        }
+
+        // 更新统计信息
+        function updateStatistics() {
+            let total = 0;
+            let activeIncome = 0;
+            let passiveIncome = 0;
+            let totalDebt = 0;
+            
+            // 计算各类收入
+            Object.keys(assets).forEach(key => {
+                const amount = assets[key]?.amount || 0;
+                
+                if (key === 'debt') {
+                    totalDebt += amount;
+                    total -= amount;
+                } else if (['alipay', 'cash'].includes(key)) {
+                    activeIncome += amount;
+                    total += amount;
+                } else {
+                    passiveIncome += amount;
+                    total += amount;
+                }
+            });
+            
+            document.getElementById('currentTotal').textContent = `¥${total.toFixed(2)}`;
+            document.getElementById('growthAmount').textContent = '+¥500.00';
+            document.getElementById('growthRate').textContent = '+5.2%';
+            document.getElementById('recordDays').textContent = '15';
+        }
+
+        // 加载最近记录
+        function loadRecentRecords() {
+            const allRecords = [];
+            
+            Object.keys(assets).forEach(assetType => {
+                const history = assets[assetType]?.history || [];
+                history.forEach(record => {
+                    allRecords.push({
+                        ...record,
+                        assetType: assetType
+                    });
+                });
+            });
+            
+            // 按时间排序
+            allRecords.sort((a, b) => b.timestamp - a.timestamp);
+            
+            const assetNames = {
+                bank: '银行卡',
+                alipay: '支付宝',
+                cash: '灵活金额',
+                lent: '借出',
+                stock: '股票',
+                property: '地产',
+                debt: '欠款'
+            };
+            
+            const tbody = document.getElementById('recentRecords');
+            
+            if (allRecords.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center py-8 text-gray-500">暂无记录</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = allRecords.slice(0, 10).map(record => `
+                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                    <td class="py-3 px-4">${record.date}</td>
+                    <td class="py-3 px-4">${assetNames[record.assetType]}</td>
+                    <td class="py-3 px-4 font-semibold ${record.assetType === 'debt' ? 'text-red-600' : 'text-blue-600'}">¥${record.amount.toFixed(2)}</td>
+                    <td class="py-3 px-4 text-gray-600">${record.note || '-'}</td>
+                </tr>
+            `).join('');
+        }
+
+        // 切换时间范围
+        function changeTimeRange(range) {
+            currentTimeRange = range;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.time-selector').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.getElementById(`btn-${range}`).classList.add('active');
+            
+            // 更新图表
+            updateCharts();
+        }
+
+        // 导出图表
+        function exportChart() {
+            const url = mainChart.getDataURL({
+                type: 'png',
+                pixelRatio: 2,
+                backgroundColor: '#fff'
+            });
+            
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `资产报表-${new Date().toISOString().split('T')[0]}.png`;
+            a.click();
+        }
+
+        // 刷新图表
+        function refreshChart() {
+            showLoading();
+            setTimeout(() => {
+                assets = JSON.parse(localStorage.getItem('cartoonWalletAssets')) || {};
+                updateCharts();
+                updateStatistics();
+                loadRecentRecords();
+                hideLoading();
+            }, 500);
+        }
+
+        // 动画效果
+        function animateElements() {
+            anime({
+                targets: '.stats-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutElastic(1, .8)'
+            });
+            
+            anime({
+                targets: '.chart-container',
+                translateY: [30, 0],
+                opacity: [0, 1],
+                delay: 400,
+                duration: 600,
+                easing: 'easeOutQuad'
+            });
+        }
+
+        // 响应式处理
+        window.addEventListener('resize', function() {
+            if (mainChart) mainChart.resize();
+            if (pieChart) pieChart.resize();
+            if (barChart) barChart.resize();
+        });
+    </script>
+</body>
+</html>

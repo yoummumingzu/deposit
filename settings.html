@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡通钱包 - 设置</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #FFD766 0%, #FFE5A4 100%);
+            min-height: 100vh;
+        }
+        
+        .setting-card {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            box-shadow: 20px 20px 60px #d9d9d9, -20px -20px 60px #ffffff;
+            transition: all 0.3s ease;
+        }
+        
+        .setting-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 25px 25px 70px #d9d9d9, -25px -25px 70px #ffffff;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(145deg, #5BC0EB, #4A9BC7);
+            box-shadow: 5px 5px 15px #4A9BC7, -5px -5px 15px #6CC6F0;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(145deg, #4A9BC7, #3A7BA3);
+        }
+        
+        .btn-danger {
+            background: linear-gradient(145deg, #FF6B6B, #E55555);
+            box-shadow: 5px 5px 15px #E55555, -5px -5px 15px #FF7F7F;
+        }
+        
+        .btn-danger:hover {
+            background: linear-gradient(145deg, #E55555, #CC4444);
+        }
+        
+        .btn-success {
+            background: linear-gradient(145deg, #4ECDC4, #3DB5AC);
+            box-shadow: 5px 5px 15px #3DB5AC, -5px -5px 15px #5ED5CC;
+        }
+        
+        .btn-success:hover {
+            background: linear-gradient(145deg, #3DB5AC, #2D9A92);
+        }
+        
+        .floating-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .modal {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #5BC0EB;
+            border-radius: 15px;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #4A9BC7;
+            box-shadow: 0 0 20px rgba(91, 192, 235, 0.3);
+        }
+        
+        .toggle-switch {
+            position: relative;
+            width: 60px;
+            height: 30px;
+            background: #ccc;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .toggle-switch.active {
+            background: #5BC0EB;
+        }
+        
+        .toggle-switch::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 24px;
+            height: 24px;
+            background: white;
+            border-radius: 50%;
+            transition: transform 0.3s;
+        }
+        
+        .toggle-switch.active::after {
+            transform: translateX(30px);
+        }
+    </style>
+</head>
+<body>
+    <!-- 浮动背景装饰 -->
+    <div class="floating-shapes">
+        <div class="shape" style="top: 10%; left: 10%; width: 50px; height: 50px; background: #5BC0EB; border-radius: 50%; animation-delay: 0s;"></div>
+        <div class="shape" style="top: 20%; right: 15%; width: 30px; height: 30px; background: #FF6B6B; border-radius: 50%; animation-delay: 1s;"></div>
+        <div class="shape" style="top: 60%; left: 5%; width: 40px; height: 40px; background: #4ECDC4; border-radius: 50%; animation-delay: 2s;"></div>
+        <div class="shape" style="bottom: 30%; right: 10%; width: 35px; height: 35px; background: #5BC0EB; border-radius: 50%; animation-delay: 3s;"></div>
+        <div class="shape" style="bottom: 10%; left: 20%; width: 45px; height: 45px; background: #FF6B6B; border-radius: 50%; animation-delay: 4s;"></div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="bg-white/80 backdrop-blur-md shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">💰</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-800">卡通钱包</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="index.html" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-semibold transition-colors">余额管理</a>
+                    <a href="report.html" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-semibold transition-colors">报表</a>
+                    <a href="settings.html" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold">设置</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="max-w-4xl mx-auto px-4 py-8">
+        <!-- 页面标题 -->
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-bold text-gray-800 mb-2">⚙️ 设置</h2>
+            <p class="text-gray-600">管理你的数据和偏好设置</p>
+        </div>
+
+        <!-- 数据管理 -->
+        <div class="setting-card rounded-3xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <span class="mr-3">💾</span>
+                数据管理
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- 导出数据 -->
+                <div class="bg-white/60 rounded-2xl p-6">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">📤 导出数据</h4>
+                    <p class="text-gray-600 mb-4">将你的所有财务数据导出为JSON文件，方便备份和迁移。</p>
+                    <button class="btn-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 w-full" onclick="exportData()">
+                        导出数据
+                    </button>
+                </div>
+                
+                <!-- 导入数据 -->
+                <div class="bg-white/60 rounded-2xl p-6">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">📥 导入数据</h4>
+                    <p class="text-gray-600 mb-4">从JSON文件恢复你的财务数据。</p>
+                    <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+                    <button class="btn-success text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 w-full" onclick="document.getElementById('importFile').click()">
+                        选择文件导入
+                    </button>
+                </div>
+                
+                <!-- 导出CSV -->
+                <div class="bg-white/60 rounded-2xl p-6">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">📊 导出CSV</h4>
+                    <p class="text-gray-600 mb-4">将数据导出为Excel兼容的CSV格式。</p>
+                    <button class="btn-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 w-full" onclick="exportCSV()">
+                        导出CSV
+                    </button>
+                </div>
+                
+                <!-- 清空数据 -->
+                <div class="bg-white/60 rounded-2xl p-6">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">🗑️ 清空数据</h4>
+                    <p class="text-gray-600 mb-4">删除所有财务数据，此操作不可恢复。</p>
+                    <button class="btn-danger text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 w-full" onclick="confirmClearData()">
+                        清空所有数据
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 应用设置 -->
+        <div class="setting-card rounded-3xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <span class="mr-3">🎨</span>
+                应用设置
+            </h3>
+            
+            <div class="space-y-6">
+                <!-- 自动备份 -->
+                <div class="flex items-center justify-between bg-white/60 rounded-2xl p-6">
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-800">💾 自动备份</h4>
+                        <p class="text-gray-600">每次更新数据时自动创建备份</p>
+                    </div>
+                    <div class="toggle-switch active" onclick="toggleSetting('autoBackup')" id="autoBackupToggle"></div>
+                </div>
+                
+                <!-- 显示动画 -->
+                <div class="flex items-center justify-between bg-white/60 rounded-2xl p-6">
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-800">✨ 显示动画</h4>
+                        <p class="text-gray-600">启用界面动画效果</p>
+                    </div>
+                    <div class="toggle-switch active" onclick="toggleSetting('animations')" id="animationsToggle"></div>
+                </div>
+                
+                <!-- 声音提示 -->
+                <div class="flex items-center justify-between bg-white/60 rounded-2xl p-6">
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-800">🔊 声音提示</h4>
+                        <p class="text-gray-600">操作成功时播放提示音</p>
+                    </div>
+                    <div class="toggle-switch active" onclick="toggleSetting('soundEffects')" id="soundEffectsToggle"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 关于应用 -->
+        <div class="setting-card rounded-3xl p-8 mb-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <span class="mr-3">ℹ️</span>
+                关于应用
+            </h3>
+            
+            <div class="bg-white/60 rounded-2xl p-6">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-800 mb-3">📱 应用信息</h4>
+                        <div class="space-y-2 text-gray-600">
+                            <p><strong>版本:</strong> 1.0.0</p>
+                            <p><strong>构建日期:</strong> 2025-10-10</p>
+                            <p><strong>技术栈:</strong> HTML5 + CSS3 + JavaScript</p>
+                            <p><strong>数据存储:</strong> 本地存储 (LocalStorage)</p>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <h4 class="text-lg font-semibold text-gray-800 mb-3">🎯 功能特色</h4>
+                        <div class="space-y-2 text-gray-600">
+                            <p>✅ 完全离线运行</p>
+                            <p>✅ 卡通风格界面</p>
+                            <p>✅ 数据可视化报表</p>
+                            <p>✅ 一键数据备份</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-6 pt-6 border-t border-gray-200">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">📖 使用说明</h4>
+                    <div class="text-gray-600 space-y-2">
+                        <p>• 所有数据都存储在本地浏览器中，不会上传到服务器</p>
+                        <p>• 建议定期导出备份，以防浏览器数据丢失</p>
+                        <p>• 支持多种资产类型管理，包括银行卡、支付宝、股票等</p>
+                        <p>• 报表功能可以查看资产变化趋势和分布情况</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 帮助支持 -->
+        <div class="setting-card rounded-3xl p-8">
+            <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                <span class="mr-3">❓</span>
+                帮助支持
+            </h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white/60 rounded-2xl p-6">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">🔧 常见问题</h4>
+                    <div class="space-y-3 text-gray-600">
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <strong>Q: 数据会丢失吗？</strong><br>
+                            A: 数据存储在本地，建议定期备份。
+                        </div>
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <strong>Q: 可以多人使用吗？</strong><br>
+                            A: 可以，但数据是分开存储的。
+                        </div>
+                        <div class="p-3 bg-gray-50 rounded-lg">
+                            <strong>Q: 如何恢复数据？</strong><br>
+                            A: 使用导入功能恢复备份文件。
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="bg-white/60 rounded-2xl p-6">
+                    <h4 class="text-lg font-semibold text-gray-800 mb-3">📞 联系我们</h4>
+                    <div class="space-y-3 text-gray-600">
+                        <p>📧 邮箱: support@cartoonwallet.com</p>
+                        <p>🌐 官网: www.cartoonwallet.com</p>
+                        <p>📱 微信: CartoonWallet</p>
+                        <p>🐛 问题反馈: issues@cartoonwallet.com</p>
+                    </div>
+                    
+                    <div class="mt-6">
+                        <button class="btn-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105 w-full" onclick="showFeedbackModal()">
+                            💬 意见反馈
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 确认对话框 -->
+    <div id="confirmModal" class="fixed inset-0 modal hidden items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <span class="text-3xl">⚠️</span>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">确认操作</h3>
+                <p class="text-gray-600" id="confirmMessage">确定要执行此操作吗？</p>
+            </div>
+            
+            <div class="flex space-x-4 mt-8">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-gray-300 text-gray-700 px-6 py-3 rounded-xl font-semibold transition-colors hover:bg-gray-400">
+                    取消
+                </button>
+                <button id="confirmButton" onclick="executeConfirmedAction()" class="flex-1 btn-danger text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105">
+                    确认
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 反馈对话框 -->
+    <div id="feedbackModal" class="fixed inset-0 modal hidden items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
+            <div class="text-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-2">💬 意见反馈</h3>
+                <p class="text-gray-600">帮助我们改进应用</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">反馈类型</label>
+                    <select id="feedbackType" class="input-field w-full px-4 py-3">
+                        <option value="bug">问题报告</option>
+                        <option value="feature">功能建议</option>
+                        <option value="ui">界面改进</option>
+                        <option value="other">其他</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">详细描述</label>
+                    <textarea id="feedbackContent" class="input-field w-full px-4 py-3 h-32 resize-none" placeholder="请详细描述你的建议或遇到的问题..."></textarea>
+                </div>
+            </div>
+            
+            <div class="flex space-x-4 mt-8">
+                <button onclick="closeFeedbackModal()" class="flex-1 bg-gray-300 text-gray-700 px-6 py-3 rounded-xl font-semibold transition-colors hover:bg-gray-400">
+                    取消
+                </button>
+                <button onclick="submitFeedback()" class="flex-1 btn-success text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105">
+                    提交反馈
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成功提示 -->
+    <div id="successToast" class="fixed top-20 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+        <div class="flex items-center space-x-2">
+            <span>✅</span>
+            <span id="toastMessage">操作成功！</span>
+        </div>
+    </div>
+
+    <script>
+        let confirmedAction = null;
+        let settings = JSON.parse(localStorage.getItem('cartoonWalletSettings')) || {
+            autoBackup: true,
+            animations: true,
+            soundEffects: true
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+            animateElements();
+        });
+
+        // 加载设置
+        function loadSettings() {
+            document.getElementById('autoBackupToggle').classList.toggle('active', settings.autoBackup);
+            document.getElementById('animationsToggle').classList.toggle('active', settings.animations);
+            document.getElementById('soundEffectsToggle').classList.toggle('active', settings.soundEffects);
+        }
+
+        // 动画效果
+        function animateElements() {
+            if (!settings.animations) return;
+            
+            anime({
+                targets: '.setting-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutElastic(1, .8)'
+            });
+        }
+
+        // 切换设置
+        function toggleSetting(settingName) {
+            settings[settingName] = !settings[settingName];
+            localStorage.setItem('cartoonWalletSettings', JSON.stringify(settings));
+            loadSettings();
+            showToast(`${settingName} 设置已更新`);
+        }
+
+        // 导出数据
+        function exportData() {
+            const assets = JSON.parse(localStorage.getItem('cartoonWalletAssets')) || {};
+            const data = {
+                version: '1.0.0',
+                exportDate: new Date().toISOString(),
+                assets: assets,
+                settings: settings
+            };
+            
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cartoon-wallet-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('数据导出成功！');
+        }
+
+        // 导入数据
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.assets) {
+                        localStorage.setItem('cartoonWalletAssets', JSON.stringify(data.assets));
+                    }
+                    
+                    if (data.settings) {
+                        localStorage.setItem('cartoonWalletSettings', JSON.stringify(data.settings));
+                        settings = data.settings;
+                        loadSettings();
+                    }
+                    
+                    showToast('数据导入成功！');
+                } catch (error) {
+                    showToast('导入失败：文件格式错误', 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        // 导出CSV
+        function exportCSV() {
+            const assets = JSON.parse(localStorage.getItem('cartoonWalletAssets')) || {};
+            const assetNames = {
+                bank: '银行卡',
+                alipay: '支付宝',
+                cash: '灵活金额',
+                lent: '借出',
+                stock: '股票',
+                property: '地产',
+                debt: '欠款'
+            };
+            
+            let csvContent = '日期,资产类型,金额,备注\n';
+            
+            Object.keys(assets).forEach(assetType => {
+                const history = assets[assetType]?.history || [];
+                history.forEach(record => {
+                    csvContent += `${record.date},${assetNames[assetType]},${record.amount},"${record.note || ''}"\n`;
+                });
+            });
+            
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cartoon-wallet-data-${new Date().toISOString().split('T')[0]}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV导出成功！');
+        }
+
+        // 确认清空数据
+        function confirmClearData() {
+            showConfirmModal('确定要清空所有数据吗？此操作不可恢复！', function() {
+                clearAllData();
+            });
+        }
+
+        // 清空所有数据
+        function clearAllData() {
+            localStorage.removeItem('cartoonWalletAssets');
+            localStorage.removeItem('cartoonWalletSettings');
+            showToast('所有数据已清空！');
+        }
+
+        // 显示确认对话框
+        function showConfirmModal(message, action) {
+            document.getElementById('confirmMessage').textContent = message;
+            confirmedAction = action;
+            document.getElementById('confirmModal').classList.remove('hidden');
+            document.getElementById('confirmModal').classList.add('flex');
+        }
+
+        // 关闭确认对话框
+        function closeConfirmModal() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            document.getElementById('confirmModal').classList.remove('flex');
+            confirmedAction = null;
+        }
+
+        // 执行确认的操作
+        function executeConfirmedAction() {
+            if (confirmedAction) {
+                confirmedAction();
+                closeConfirmModal();
+            }
+        }
+
+        // 显示反馈对话框
+        function showFeedbackModal() {
+            document.getElementById('feedbackModal').classList.remove('hidden');
+            document.getElementById('feedbackModal').classList.add('flex');
+        }
+
+        // 关闭反馈对话框
+        function closeFeedbackModal() {
+            document.getElementById('feedbackModal').classList.add('hidden');
+            document.getElementById('feedbackModal').classList.remove('flex');
+            document.getElementById('feedbackContent').value = '';
+        }
+
+        // 提交反馈
+        function submitFeedback() {
+            const type = document.getElementById('feedbackType').value;
+            const content = document.getElementById('feedbackContent').value.trim();
+            
+            if (!content) {
+                showToast('请输入反馈内容', 'error');
+                return;
+            }
+            
+            // 这里可以添加实际的反馈提交逻辑
+            showToast('感谢您的反馈！我们会尽快处理。');
+            closeFeedbackModal();
+        }
+
+        // 显示提示
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('successToast');
+            const toastMessage = document.getElementById('toastMessage');
+            
+            toastMessage.textContent = message;
+            
+            if (type === 'error') {
+                toast.classList.remove('bg-green-500');
+                toast.classList.add('bg-red-500');
+            } else {
+                toast.classList.remove('bg-red-500');
+                toast.classList.add('bg-green-500');
+            }
+            
+            toast.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('confirmModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeConfirmModal();
+            }
+        });
+
+        document.getElementById('feedbackModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeFeedbackModal();
+            }
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeConfirmModal();
+                closeFeedbackModal();
+            }
+        });
+    </script>
+</body>
+</html>

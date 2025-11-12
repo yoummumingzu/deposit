@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>卡通钱包 - 余额管理</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <script src="https://unpkg.com/splitting@1.0.6/dist/splitting.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/splitting@1.0.6/dist/splitting.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #FFD766 0%, #FFE5A4 100%);
+            min-height: 100vh;
+        }
+        
+        .asset-card {
+            background: linear-gradient(145deg, #ffffff, #f0f0f0);
+            box-shadow: 20px 20px 60px #d9d9d9, -20px -20px 60px #ffffff;
+            transition: all 0.3s ease;
+        }
+        
+        .asset-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 25px 25px 70px #d9d9d9, -25px -25px 70px #ffffff;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(145deg, #5BC0EB, #4A9BC7);
+            box-shadow: 5px 5px 15px #4A9BC7, -5px -5px 15px #6CC6F0;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(145deg, #4A9BC7, #3A7BA3);
+        }
+        
+        .total-amount {
+            background: linear-gradient(145deg, #FFD766, #E6C25A);
+            box-shadow: inset 5px 5px 10px #E6C25A, inset -5px -5px 10px #FFE5A4;
+        }
+        
+        .floating-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        .shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        .modal {
+            backdrop-filter: blur(10px);
+            background: rgba(255, 255, 255, 0.9);
+        }
+        
+        .input-field {
+            background: rgba(255, 255, 255, 0.8);
+            border: 2px solid #5BC0EB;
+            border-radius: 15px;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: #4A9BC7;
+            box-shadow: 0 0 20px rgba(91, 192, 235, 0.3);
+        }
+    </style>
+</head>
+<body>
+    <!-- 浮动背景装饰 -->
+    <div class="floating-shapes">
+        <div class="shape" style="top: 10%; left: 10%; width: 50px; height: 50px; background: #5BC0EB; border-radius: 50%; animation-delay: 0s;"></div>
+        <div class="shape" style="top: 20%; right: 15%; width: 30px; height: 30px; background: #FF6B6B; border-radius: 50%; animation-delay: 1s;"></div>
+        <div class="shape" style="top: 60%; left: 5%; width: 40px; height: 40px; background: #4ECDC4; border-radius: 50%; animation-delay: 2s;"></div>
+        <div class="shape" style="bottom: 30%; right: 10%; width: 35px; height: 35px; background: #5BC0EB; border-radius: 50%; animation-delay: 3s;"></div>
+        <div class="shape" style="bottom: 10%; left: 20%; width: 45px; height: 45px; background: #FF6B6B; border-radius: 50%; animation-delay: 4s;"></div>
+    </div>
+
+    <!-- 导航栏 -->
+    <nav class="bg-white/80 backdrop-blur-md shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex items-center space-x-2">
+                    <div class="w-8 h-8 bg-gradient-to-r from-yellow-400 to-orange-400 rounded-full flex items-center justify-center">
+                        <span class="text-white font-bold text-sm">💰</span>
+                    </div>
+                    <h1 class="text-xl font-bold text-gray-800">卡通钱包</h1>
+                </div>
+                <div class="flex space-x-4">
+                    <a href="index.html" class="px-4 py-2 bg-blue-500 text-white rounded-lg font-semibold">余额管理</a>
+                    <a href="report.html" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-semibold transition-colors">报表</a>
+                    <a href="settings.html" class="px-4 py-2 text-gray-600 hover:bg-gray-200 rounded-lg font-semibold transition-colors">设置</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 主要内容 -->
+    <div class="max-w-6xl mx-auto px-4 py-8">
+        <!-- 总资产显示 -->
+        <div class="total-amount rounded-3xl p-8 mb-8">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">💎 总资产</h2>
+                <div class="text-5xl font-black text-gray-800" id="totalAmount">¥0.00</div>
+                <p class="text-gray-600 mt-2">更新于: <span id="lastUpdate">--</span></p>
+            </div>
+            
+            <!-- 收入分类显示 -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+                <div class="bg-green-100 rounded-2xl p-4 text-center">
+                    <div class="text-2xl mb-1">💪</div>
+                    <h3 class="text-sm font-semibold text-gray-700 mb-1">主动收入</h3>
+                    <div class="text-xl font-bold text-green-600" id="activeIncome">¥0.00</div>
+                </div>
+                
+                <div class="bg-blue-100 rounded-2xl p-4 text-center">
+                    <div class="text-2xl mb-1">🌟</div>
+                    <h3 class="text-sm font-semibold text-gray-700 mb-1">被动收入</h3>
+                    <div class="text-xl font-bold text-blue-600" id="passiveIncome">¥0.00</div>
+                </div>
+                
+                <div class="bg-red-100 rounded-2xl p-4 text-center">
+                    <div class="text-2xl mb-1">☁️</div>
+                    <h3 class="text-sm font-semibold text-gray-700 mb-1">欠款</h3>
+                    <div class="text-xl font-bold text-red-600" id="totalDebt">¥0.00</div>
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- 资产卡片网格 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-8">
+            <!-- 银行卡 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('bank')">
+                <div class="text-center">
+                    <img src="piggy-bank.png" alt="小猪储蓄罐" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">银行卡</h3>
+                    <div class="text-2xl font-bold text-blue-600" id="bank-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">🐷 小猪储蓄罐</p>
+                </div>
+            </div>
+
+            <!-- 支付宝 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('alipay')">
+                <div class="text-center">
+                    <img src="wallet.png" alt="蓝口袋" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">支付宝</h3>
+                    <div class="text-2xl font-bold text-blue-600" id="alipay-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">🔵 蓝口袋</p>
+                </div>
+            </div>
+
+            <!-- 灵活金额 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('cash')">
+                <div class="text-center">
+                    <img src="envelope.png" alt="零花信封" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">灵活金额</h3>
+                    <div class="text-2xl font-bold text-blue-600" id="cash-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">💌 零花信封</p>
+                </div>
+            </div>
+
+            <!-- 借出 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('lent')">
+                <div class="text-center">
+                    <img src="kite.png" alt="风筝" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">借出</h3>
+                    <div class="text-2xl font-bold text-green-600" id="lent-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">🪁 风筝</p>
+                </div>
+            </div>
+
+            <!-- 股票 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('stock')">
+                <div class="text-center">
+                    <img src="roller-coaster.png" alt="过山车" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">股票</h3>
+                    <div class="text-2xl font-bold text-purple-600" id="stock-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">🎢 过山车</p>
+                </div>
+            </div>
+
+            <!-- 地产 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('property')">
+                <div class="text-center">
+                    <img src="house.png" alt="小房子" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">地产</h3>
+                    <div class="text-2xl font-bold text-orange-600" id="property-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">🏠 小房子</p>
+                </div>
+            </div>
+
+            <!-- 欠款 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer" onclick="openModal('debt')">
+                <div class="text-center">
+                    <img src="debt-cloud.png" alt="乌云" class="w-16 h-16 mx-auto mb-4">
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">欠款</h3>
+                    <div class="text-2xl font-bold text-red-600" id="debt-amount">¥0.00</div>
+                    <p class="text-sm text-gray-500 mt-2">☁️ 乌云</p>
+                </div>
+            </div>
+
+            <!-- 添加新资产 -->
+            <div class="asset-card rounded-3xl p-6 cursor-pointer border-2 border-dashed border-gray-300" onclick="openModal('custom')">
+                <div class="text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 bg-gray-200 rounded-full flex items-center justify-center">
+                        <span class="text-3xl text-gray-400">+</span>
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-600">添加资产</h3>
+                    <p class="text-sm text-gray-400 mt-2">创建自定义资产</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速操作 -->
+        <div class="bg-white/80 backdrop-blur-md rounded-3xl p-6">
+            <h3 class="text-xl font-bold text-gray-800 mb-4">🚀 快速操作</h3>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <button class="btn-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105" onclick="exportData()">
+                    📊 导出数据
+                </button>
+                <button class="bg-green-500 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105" onclick="showReport()">
+                    📈 查看报表
+                </button>
+                <button class="bg-purple-500 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105" onclick="backupData()">
+                    💾 备份数据
+                </button>
+                <button class="bg-red-500 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105" onclick="clearAllData()">
+                    🗑️ 清空数据
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 输入模态框 -->
+    <div id="inputModal" class="fixed inset-0 modal hidden items-center justify-center z-50">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full mx-4 shadow-2xl">
+            <div class="text-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="modalTitle">更新余额</h3>
+                <p class="text-gray-600 mt-2" id="modalSubtitle">请输入新的金额</p>
+            </div>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">金额 (¥)</label>
+                    <input type="number" id="amountInput" class="input-field w-full px-4 py-3 text-lg" placeholder="0.00" step="0.01">
+                </div>
+                
+                <div id="incomeTypeSection">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">收入类型</label>
+                    <div class="flex space-x-4">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="incomeType" value="active" class="mr-2" checked>
+                            <span class="text-sm">主动收入 💪</span>
+                        </label>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="radio" name="incomeType" value="passive" class="mr-2">
+                            <span class="text-sm">被动收入 🌟</span>
+                        </label>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">备注 (可选)</label>
+                    <input type="text" id="noteInput" class="input-field w-full px-4 py-3" placeholder="添加备注...">
+                </div>
+            </div>
+            
+            <div class="flex space-x-4 mt-8">
+                <button onclick="closeModal()" class="flex-1 bg-gray-300 text-gray-700 px-6 py-3 rounded-xl font-semibold transition-colors hover:bg-gray-400">
+                    取消
+                </button>
+                <button onclick="saveAmount()" class="flex-1 btn-primary text-white px-6 py-3 rounded-xl font-semibold transition-all duration-300 transform hover:scale-105">
+                    保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 成功提示 -->
+    <div id="successToast" class="fixed top-20 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg transform translate-x-full transition-transform duration-300 z-50">
+        <div class="flex items-center space-x-2">
+            <span>✅</span>
+            <span id="toastMessage">保存成功！</span>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let currentAssetType = '';
+        let assets = JSON.parse(localStorage.getItem('cartoonWalletAssets')) || {
+            bank: { amount: 0, history: [] },
+            alipay: { amount: 0, history: [] },
+            cash: { amount: 0, history: [] },
+            lent: { amount: 0, history: [] },
+            stock: { amount: 0, history: [] },
+            property: { amount: 0, history: [] },
+            debt: { amount: 0, history: [] }
+        };
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            updateDisplay();
+            animateCards();
+        });
+
+        // 动画效果
+        function animateCards() {
+            anime({
+                targets: '.asset-card',
+                translateY: [50, 0],
+                opacity: [0, 1],
+                delay: anime.stagger(100),
+                duration: 800,
+                easing: 'easeOutElastic(1, .8)'
+            });
+        }
+
+        // 打开模态框
+        function openModal(assetType) {
+            currentAssetType = assetType;
+            const assetNames = {
+                bank: '银行卡 (小猪储蓄罐)',
+                alipay: '支付宝 (蓝口袋)',
+                cash: '灵活金额 (零花信封)',
+                lent: '借出 (风筝)',
+                stock: '股票 (过山车)',
+                property: '地产 (小房子)',
+                debt: '欠款 (乌云)',
+                custom: '自定义资产'
+            };
+            
+            if (assetType === 'custom') {
+                document.getElementById('modalTitle').textContent = '添加自定义资产';
+                document.getElementById('modalSubtitle').textContent = '请输入资产信息';
+                document.getElementById('amountInput').value = '';
+                document.getElementById('noteInput').value = '';
+            } else {
+                document.getElementById('modalTitle').textContent = `更新 ${assetNames[assetType]}`;
+                document.getElementById('modalSubtitle').textContent = `当前金额: ¥${assets[assetType]?.amount || 0}`;
+                document.getElementById('amountInput').value = assets[assetType]?.amount || '';
+                document.getElementById('noteInput').value = '';
+            }
+            
+            // 显示或隐藏收入类型选择
+            const incomeTypeSection = document.getElementById('incomeTypeSection');
+            const isDebt = assetType === 'debt';
+            const isPassiveIncome = ['bank', 'lent', 'stock', 'property'].includes(assetType);
+            const isActiveIncome = ['alipay', 'cash'].includes(assetType);
+            
+            if (isDebt) {
+                incomeTypeSection.style.display = 'none';
+            } else {
+                incomeTypeSection.style.display = 'block';
+                // 设置默认选择，但不禁用任何选项，让用户可以自由选择
+                const activeRadio = document.querySelector('input[name="incomeType"][value="active"]');
+                const passiveRadio = document.querySelector('input[name="incomeType"][value="passive"]');
+                
+                // 确保两个选项都是可用的
+                activeRadio.disabled = false;
+                passiveRadio.disabled = false;
+                
+                if (isActiveIncome) {
+                    activeRadio.checked = true;
+                } else if (isPassiveIncome) {
+                    passiveRadio.checked = true;
+                }
+            }
+            
+            document.getElementById('inputModal').classList.remove('hidden');
+            document.getElementById('inputModal').classList.add('flex');
+            
+            // 动画效果
+            anime({
+                targets: '#inputModal .bg-white',
+                scale: [0.8, 1],
+                opacity: [0, 1],
+                duration: 300,
+                easing: 'easeOutBack'
+            });
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            anime({
+                targets: '#inputModal .bg-white',
+                scale: [1, 0.8],
+                opacity: [1, 0],
+                duration: 200,
+                easing: 'easeInBack',
+                complete: function() {
+                    document.getElementById('inputModal').classList.add('hidden');
+                    document.getElementById('inputModal').classList.remove('flex');
+                }
+            });
+        }
+
+        // 保存金额
+        function saveAmount() {
+            const amount = parseFloat(document.getElementById('amountInput').value) || 0;
+            const note = document.getElementById('noteInput').value;
+            const incomeType = document.querySelector('input[name="incomeType"]:checked')?.value;
+            
+            // 如果是自定义资产，先创建资产结构
+            if (currentAssetType === 'custom') {
+                // 生成唯一的资产ID
+                const customAssetId = 'custom_' + Date.now();
+                
+                // 创建新的资产对象
+                assets[customAssetId] = {
+                    amount: amount,
+                    history: [],
+                    name: note || '自定义资产',
+                    icon: '⭐',
+                    description: '用户自定义资产'
+                };
+                
+                currentAssetType = customAssetId;
+            }
+            
+            if (assets[currentAssetType]) {
+                const oldAmount = assets[currentAssetType].amount || 0;
+                assets[currentAssetType].amount = amount;
+                
+                // 添加到历史记录
+                const historyRecord = {
+                    date: new Date().toISOString().split('T')[0],
+                    amount: amount,
+                    oldAmount: oldAmount,
+                    note: note,
+                    timestamp: Date.now()
+                };
+                
+                // 添加收入类型（如果不是欠款）
+                if (currentAssetType !== 'debt' && incomeType) {
+                    historyRecord.incomeType = incomeType;
+                }
+                
+                assets[currentAssetType].history.push(historyRecord);
+                
+                // 限制历史记录数量（最多保留100条）
+                if (assets[currentAssetType].history.length > 100) {
+                    assets[currentAssetType].history = assets[currentAssetType].history.slice(-100);
+                }
+                
+                // 保存到本地存储
+                localStorage.setItem('cartoonWalletAssets', JSON.stringify(assets));
+                
+                // 如果是自定义资产，动态创建资产卡片
+                if (currentAssetType.startsWith('custom_')) {
+                    createCustomAssetCard(currentAssetType, assets[currentAssetType]);
+                }
+                
+                // 更新显示
+                updateDisplay();
+                updateIncomeTotals();
+                closeModal();
+                showToast('保存成功！');
+                
+                // 动画效果
+                if (!currentAssetType.startsWith('custom_')) {
+                    anime({
+                        targets: `#${currentAssetType}-amount`,
+                        scale: [1, 1.2, 1],
+                        duration: 600,
+                        easing: 'easeOutElastic(1, .8)'
+                    });
+                }
+            }
+        }
+        
+        // 动态创建自定义资产卡片
+        function createCustomAssetCard(assetId, assetData) {
+            const assetsGrid = document.querySelector('.grid.grid-cols-1.md\\:grid-cols-2.lg\\:grid-cols-3.xl\\:grid-cols-4');
+            const addAssetCard = document.querySelector('.border-2.border-dashed.border-gray-300');
+            
+            // 创建新的资产卡片
+            const newCard = document.createElement('div');
+            newCard.className = 'asset-card rounded-3xl p-6 cursor-pointer';
+            newCard.onclick = () => openModal(assetId);
+            
+            newCard.innerHTML = `
+                <div class="text-center">
+                    <div class="w-16 h-16 mx-auto mb-4 bg-gradient-to-r from-purple-400 to-pink-400 rounded-full flex items-center justify-center text-2xl">
+                        ${assetData.icon}
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-800 mb-2">${assetData.name}</h3>
+                    <div class="text-2xl font-bold text-purple-600" id="${assetId}-amount">¥${assetData.amount.toFixed(2)}</div>
+                    <p class="text-sm text-gray-500 mt-2">${assetData.description}</p>
+                </div>
+            `;
+            
+            // 在添加资产卡片前插入新卡片
+            assetsGrid.insertBefore(newCard, addAssetCard);
+            
+            // 添加动画效果
+            anime({
+                targets: newCard,
+                translateY: [50, 0],
+                opacity: [0, 1],
+                duration: 500,
+                easing: 'easeOutBack'
+            });
+        }
+
+        // 更新显示
+        function updateDisplay() {
+            let total = 0;
+            
+            Object.keys(assets).forEach(key => {
+                const amount = assets[key].amount || 0;
+                const element = document.getElementById(`${key}-amount`);
+                if (element) {
+                    element.textContent = `¥${amount.toFixed(2)}`;
+                }
+                
+                // 计算总资产（欠款为负数）
+                if (key === 'debt') {
+                    total -= amount;
+                } else {
+                    total += amount;
+                }
+            });
+            
+            document.getElementById('totalAmount').textContent = `¥${total.toFixed(2)}`;
+            document.getElementById('lastUpdate').textContent = new Date().toLocaleString('zh-CN');
+            
+            // 更新收入分类合计
+            updateIncomeTotals();
+        }
+        
+        // 更新收入分类合计
+        function updateIncomeTotals() {
+            let activeIncome = 0;
+            let passiveIncome = 0;
+            let totalDebt = 0;
+            
+            // 遍历所有资产，根据历史记录中的收入类型进行分类
+            Object.keys(assets).forEach(assetType => {
+                const amount = assets[assetType]?.amount || 0;
+                const history = assets[assetType]?.history || [];
+                
+                if (assetType === 'debt') {
+                    totalDebt += amount;
+                } else {
+                    // 查找最新的历史记录中的收入类型
+                    let incomeType = null;
+                    if (history.length > 0) {
+                        // 按时间戳排序，获取最新的记录
+                        const latestRecord = history.sort((a, b) => b.timestamp - a.timestamp)[0];
+                        incomeType = latestRecord.incomeType;
+                    }
+                    
+                    // 如果没有收入类型记录，使用默认分类
+                    if (!incomeType) {
+                        if (['alipay', 'cash'].includes(assetType)) {
+                            incomeType = 'active';
+                        } else {
+                            incomeType = 'passive';
+                        }
+                    }
+                    
+                    if (incomeType === 'active') {
+                        activeIncome += amount;
+                    } else {
+                        passiveIncome += amount;
+                    }
+                }
+            });
+            
+            // 更新显示
+            document.getElementById('activeIncome').textContent = `¥${activeIncome.toFixed(2)}`;
+            document.getElementById('passiveIncome').textContent = `¥${passiveIncome.toFixed(2)}`;
+            document.getElementById('totalDebt').textContent = `¥${totalDebt.toFixed(2)}`;
+        }
+
+        // 显示提示
+        function showToast(message) {
+            document.getElementById('toastMessage').textContent = message;
+            const toast = document.getElementById('successToast');
+            toast.classList.remove('translate-x-full');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+            }, 3000);
+        }
+
+        // 导出数据
+        function exportData() {
+            const data = JSON.stringify(assets, null, 2);
+            const blob = new Blob([data], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `cartoon-wallet-backup-${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('数据导出成功！');
+        }
+
+        // 显示报表
+        function showReport() {
+            window.location.href = 'report.html';
+        }
+
+        // 备份数据
+        function backupData() {
+            exportData();
+        }
+
+        // 清空所有数据
+        function clearAllData() {
+            if (confirm('确定要清空所有数据吗？此操作不可恢复！')) {
+                localStorage.removeItem('cartoonWalletAssets');
+                assets = {
+                    bank: { amount: 0, history: [] },
+                    alipay: { amount: 0, history: [] },
+                    cash: { amount: 0, history: [] },
+                    lent: { amount: 0, history: [] },
+                    stock: { amount: 0, history: [] },
+                    property: { amount: 0, history: [] },
+                    debt: { amount: 0, history: [] }
+                };
+                updateDisplay();
+                showToast('数据已清空！');
+            }
+        }
+
+        // 点击模态框外部关闭
+        document.getElementById('inputModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+            if (e.key === 'Enter' && document.getElementById('inputModal').classList.contains('flex')) {
+                saveAmount();
+            }
+        });
+    </script>
+    <script src="app.js"></script>
+</body>
+</html>
